@@ -30,14 +30,19 @@ mu-plugins/                    307pwnd-freeze-core.php (no core updates)
 content/seed.php               fake content, run through WP-CLI
 wp-cli.yml                     points WP-CLI at wp/
 wp/                            WordPress itself (created by setup, git-ignored)
-wp2shell-poc/                  the WP2Shell PoC (git-ignored)
+wp2shell-poc/                  the WP2Shell PoC
 .pwnd/                         credentials, DB snapshot name, file baseline, evidence (git-ignored)
 ```
+
+## Requirements
+
+* [ddev](https://ddev.com) and a container engine (Docker Desktop or OrbStack).
+* Python 3.8+ (standard library only) for the PoC in `wp2shell-poc/`.
 
 ## Build it (needs internet once)
 
 ```bash
-cd 307pwnd
+cd 307c.tmp.br-2026
 ddev pwnd-setup
 ```
 
@@ -92,7 +97,7 @@ Rebuild from zero any time with `ddev pwnd-setup --fresh`.
    ```
 7. **Reset.** `ddev pwnd-reset`. It prints what the attack dropped, keeps a
    copy in `.pwnd/evidence/<timestamp>/` (handy for YARA rules or slides),
-   then restores files and DB. Back on 7.0 in a few seconds.
+   then restores files and DB, restarting ddev to rebuild the file mount. Back on 7.0 in well under a minute.
 
 ## Content cheat sheet (for jokes on stage)
 
