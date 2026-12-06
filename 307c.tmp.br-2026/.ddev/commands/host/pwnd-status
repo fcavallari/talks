@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+## Description: Pre-demo checklist for 307pwnd: version, updates frozen, REST batch route, admins, dropped files
+## Usage: pwnd-status
+## Example: "ddev pwnd-status"
+
+set -u
+cd "${DDEV_APPROOT:?run me with: ddev pwnd-status}"
+
+ok()  { printf '  \033[1;32m[ok]\033[0m %s\n' "$*"; }
+bad() { printf '  \033[1;31m[!!]\033[0m %s\n' "$*"; }
+# Files newer than the baseline, minus ones whose bytes still match it
+# (ddev re-touches wp-config-ddev.php on every start/restart).
+changed_files() {
+  find wp -type f -newer .pwnd/baseline-wp.tgz 2>/dev/null | head -n "$1" | while IFS= read -r f; do
+    if ( set -o pipefail; tar -xzOf .pwnd/baseline-wp.tgz "./${f#wp/}" 2>/dev/null | cmp -s - "$f" ); then continue; fi
+    printf '%s\n' "$f"
+  done
+}
+hdr() { printf '\n\033[1;33m%s\033[0m\n' "$*"; }
+
+hdr "WordPress"
+V="$(ddev wp core version 2>/dev/null | tr -d '\r')"
+case "$V" in
+  7.0|7.0.0|7.0.1) ok "core ${V} (inside the WP2Shell range 7.0.0 to 7.0.1)";;
+  "") bad "could not read the core version (is the project running?)";;
+  *) bad "core ${V}: not vulnerable any more. Run 'ddev pwnd-reset'.";;
+esac
+if [ -f wp/wp-content/mu-plugins/307pwnd-freeze-core.php ]; then ok "update freeze mu-plugin present"; else bad "update freeze mu-plugin missing"; fi
+# must-use (our freeze) and drop-ins are not "plugins" for the CISO's promise
+P="$(ddev wp plugin list --fields=name,status --format=csv 2>/dev/null | tr -d '\r' | awk -F, 'NR>1 && $2!="must-use" && $2!="dropin" {print $1}' || true)"
+if [ -z "$P" ]; then ok "zero plugins"; else bad "plugins installed: $(echo $P)"; fi
+
+hdr "HTTP"
+CODE="$(curl -sk -o /dev/null -w '%{http_code}' https://307pwnd.ddev.site/)"
+if [ "$CODE" = "200" ]; then ok "https://307pwnd.ddev.site/ answers 200"; else bad "home page answered ${CODE}"; fi
+if curl -sk https://307pwnd.ddev.site/wp-json/ | grep -q '"\\/batch\\/v1"'; then ok "REST route /batch/v1 is registered"; else bad "REST route /batch/v1 not found in /wp-json/"; fi
+if grep -q '307pwnd.ddev.site' /etc/hosts 2>/dev/null; then
+  ok "307pwnd.ddev.site is pinned in /etc/hosts (works without internet)"
+else
+  printf '  \033[1;33m[..]\033[0m %s\n' "307pwnd.ddev.site resolves through public DNS. For venue Wi-Fi, pin it: ddev hostname 307pwnd.ddev.site 127.0.0.1"
+fi
+
+hdr "Administrators"
+# admin + the two seeded "real admins" (easter egg). Anything else is new.
+EXPECTED_ADMINS=" admin antizes.namorals fernando.nomercys "
+ADMINS="$(ddev wp user list --role=administrator --field=user_login 2>/dev/null | tr -d '\r')"
+for a in $ADMINS; do
+  case "$EXPECTED_ADMINS" in
+    *" $a "*) ok "$a";;
+    *) bad "$a  (not in the clean state: dropped by the attack?)";;
+  esac
+done
+[ -n "$ADMINS" ] || bad "could not list administrators"
+
+hdr "Files changed since the clean state"
+ddev mutagen sync >/dev/null 2>&1 || true
+if [ -f .pwnd/baseline-wp.tgz ]; then
+  N="$(changed_files 30)"
+  if [ -z "$N" ]; then ok "none"; else printf '%s\n' "$N" | sed 's/^/  - /'; fi
+else
+  bad "no baseline yet (run 'ddev pwnd-setup')"
+fi
+echo

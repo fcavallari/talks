@@ -1,0 +1,17 @@
+# 307pwnd: deliberately vulnerable WordPress 7.0 demo site (WP2Shell).
+# LOCAL USE ONLY. Never run `ddev share` on this project.
+name: 307pwnd
+type: wordpress
+docroot: wp
+php_version: "8.3"
+webserver_type: nginx-fpm
+xdebug_enabled: false
+additional_hostnames: []
+additional_fqdns: []
+database:
+  type: mariadb
+  version: "10.11"
+use_dns_when_possible: true
+composer_version: "2"
+web_environment:
+  - PWND_WP_VERSION=7.0

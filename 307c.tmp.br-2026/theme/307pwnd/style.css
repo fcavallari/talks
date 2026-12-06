@@ -1,0 +1,195 @@
+/*
+Theme Name: 307pwnd
+Description: Turbo-Pascal-flavoured theme for the 307pwnd WP2Shell demo site. Inspired by the 307 Temporary Security Conference site.
+Version: 1.0.0
+Author: Fio Cavallari
+Requires at least: 7.0
+Text Domain: 307pwnd
+License: GPL-2.0-or-later
+*/
+
+/* Perfect DOS VGA 437 (freeware, Zeh Fernando). setup downloads it into fonts/; monospace fallback otherwise. */
+@font-face {
+  font-family: "DOS";
+  src: url("fonts/Perfect-DOS-VGA-437.woff") format("woff");
+  font-display: swap;
+}
+
+:root {
+  --bg-black: #000000;
+  --panel-blue: #0000b0;
+  --menu-gray: #b4b3b4;
+  --txt-white: #ffffff;
+  --txt-yellow: #ffff54;
+  --txt-green: #84fa66;
+  --txt-cyan: #55ffff;
+  --txt-muted: #aaaaaa;
+  --txt-red: #b00000;
+  --txt-pink: #ff5555;
+  --button-green: #008e00;
+  --scroll: #0099aa;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "DOS", "Courier New", Courier, monospace;
+  font-size: 1.1rem;
+  line-height: 1.25rem;
+}
+
+html, body { margin: 0; padding: 0; background: var(--bg-black); }
+body { min-height: 100dvh; }
+
+::selection { background: var(--txt-yellow); color: var(--panel-blue); }
+::-webkit-scrollbar { width: 20px; }
+::-webkit-scrollbar-track { background: #1986b7; }
+::-webkit-scrollbar-thumb { background: var(--scroll); }
+
+a { color: var(--txt-white); text-decoration: underline; text-underline-offset: 3px; }
+a:hover, a:focus { background: var(--txt-yellow); color: var(--panel-blue); text-decoration: none; outline: none; }
+
+.caixotao {
+  background-color: var(--panel-blue);
+  color: var(--txt-yellow);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* top menu bar */
+.menuzinho {
+  background: var(--menu-gray);
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; flex-wrap: wrap;
+}
+.menuzinho ul { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.menuzinho li { margin: 4px 8px; position: relative; }
+.menuzinho a { color: var(--bg-black); text-decoration: none; padding: 2px 6px; display: inline-block; }
+.menuzinho a::first-letter { color: var(--txt-red); }
+.menuzinho a:hover, .menuzinho a:focus, .menuzinho .current-menu-item > a { background: var(--button-green); color: var(--txt-white); }
+.menuzinho a:hover::first-letter, .menuzinho .current-menu-item > a::first-letter { color: var(--txt-yellow); }
+.menuzinho .sub-menu { display: none; position: absolute; top: 100%; left: 0; background: var(--menu-gray); border: 2px solid var(--bg-black); box-shadow: 6px 6px 0 rgba(0,0,0,.65); flex-direction: column; min-width: 22ch; }
+.menuzinho li:hover > .sub-menu, .menuzinho li:focus-within > .sub-menu { display: flex; }
+.menuzinho .relogio { margin-left: auto; padding: 0 12px; color: var(--bg-black); }
+
+/* the double-bordered editor window */
+main.janela {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 14px 6px 10px;
+  border: 4px double var(--txt-white);
+  padding: 18px 14px 22px;
+}
+.faixa-arquivo, .faixa-rodape {
+  position: absolute; left: 6px; right: 6px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  color: var(--txt-white); white-space: nowrap; overflow: hidden;
+}
+.faixa-arquivo { top: -0.75em; }
+.faixa-rodape { bottom: -0.75em; }
+.faixa-arquivo > span, .faixa-rodape > span { background: var(--panel-blue); padding-inline: 4px; }
+.titulo-arquivo { justify-self: center; overflow: hidden; text-overflow: ellipsis; }
+.verd { color: var(--txt-green); }
+
+.miolo { max-width: 100ch; }
+
+/* typography inside the window */
+h1, h2, h3, h4 { color: var(--txt-white); font-weight: normal; margin: 1.4em 0 .4em; }
+h1 *, h2 *, h3 * { font-size: inherit; }
+h1.titulo, h2.titulo { font-size: 1.1rem; }
+p { margin: 0 0 1.1em; }
+.am { color: var(--txt-yellow); }
+.branco { color: var(--txt-white); }
+.cmt { color: var(--txt-muted); }
+.verde { color: var(--txt-green); }
+.ciano { color: var(--txt-cyan); }
+.rosa { color: var(--txt-pink); }
+
+pre, code, kbd { font-family: inherit; color: var(--txt-green); }
+pre { background: var(--bg-black); padding: 10px 12px; overflow-x: auto; border-left: 4px solid var(--txt-green); white-space: pre; }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px double var(--txt-cyan); color: var(--txt-cyan); }
+ul, ol { padding-left: 3ch; }
+li::marker { color: var(--txt-white); }
+hr { border: 0; color: var(--txt-white); }
+hr::before { content: "================================================================"; display: block; overflow: hidden; white-space: nowrap; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid var(--txt-white); padding: 2px 10px; text-align: left; }
+th { color: var(--txt-white); background: #00007a; }
+img { max-width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--txt-white); }
+
+/* post list */
+.post-item { margin: 0 0 2em; }
+.post-item h2 { margin: 0; }
+.post-item h2 a { color: var(--txt-white); }
+.meta { color: var(--txt-muted); margin: .2em 0 .8em; }
+.meta a { color: var(--txt-muted); }
+.lerMais { color: var(--txt-green); }
+
+.tag-list a, .cat-list a { color: var(--txt-cyan); }
+
+/* forms & buttons */
+input[type=text], input[type=email], input[type=url], input[type=search], input[type=password], textarea {
+  background: var(--bg-black); color: var(--txt-green); border: 2px solid var(--txt-white);
+  padding: 4px 8px; width: 100%; max-width: 60ch;
+}
+textarea { min-height: 8em; }
+button, input[type=submit], .botao {
+  background: var(--button-green); color: var(--txt-white); border: 0; padding: 3px 28px;
+  box-shadow: 5px 5px 0 rgba(0,0,0,.65); cursor: pointer; text-decoration: none; display: inline-block;
+}
+button:active, input[type=submit]:active, .botao:active { box-shadow: none; transform: translate(5px,5px); }
+.search-form { display: flex; gap: 10px; align-items: center; margin: 0 0 1em; flex-wrap: wrap; }
+.search-form label { color: var(--txt-white); }
+
+.comments-area { margin-top: 2em; }
+.comment-list { list-style: none; padding: 0; }
+.comment-list li { margin: 0 0 1em; padding-left: 2ch; border-left: 2px solid var(--txt-muted); }
+.comment-author { color: var(--txt-white); }
+
+.paginacao { margin: 2em 0; display: flex; gap: 2ch; }
+.paginacao .current { background: var(--txt-yellow); color: var(--panel-blue); padding: 0 4px; }
+
+/* bottom status / function key bar (Turbo Pascal style) */
+footer.barra-status {
+  background: var(--menu-gray); color: var(--bg-black);
+  display: flex; flex-wrap: wrap; gap: 0 2.5ch; padding: 4px 10px; align-items: center;
+}
+footer.barra-status .tecla { color: var(--txt-red); }
+footer.barra-status .direita { margin-left: auto; }
+footer.barra-status a { color: var(--bg-black); text-decoration: none; }
+
+/* ASCII banner */
+.banner { color: var(--txt-white); white-space: pre; overflow-x: auto; font-size: .9rem; line-height: 1rem; margin: 0 0 1em; }
+.banner * { font-size: inherit; line-height: inherit; }
+
+/* Nitro Pascal style dialog */
+dialog#aviso {
+  background: var(--menu-gray); color: var(--bg-black); border: 0; padding: 12px 6px;
+  box-shadow: 10px 10px 0 rgba(0,0,0,.7); max-width: min(92vw, 60ch);
+}
+dialog#aviso::backdrop { background: rgba(0,0,0,.35); }
+dialog#aviso .canvas { border: 4px double var(--txt-white); padding: 18px 30px 24px; text-align: center; position: relative; }
+dialog#aviso .titulo-dialogo { position: absolute; top: -0.8em; left: 50%; transform: translateX(-50%); background: var(--menu-gray); color: var(--txt-white); padding: 0 6px; white-space: nowrap; }
+dialog#aviso .fechar { position: absolute; top: -0.8em; left: 12px; background: var(--menu-gray); color: var(--txt-white); padding: 0 4px; }
+dialog#aviso p { margin: .6em 0; }
+dialog#aviso .rosa { color: var(--txt-red); }
+
+.cursor::after { content: "_"; animation: pisca 1s steps(1) infinite; color: var(--txt-white); }
+@keyframes pisca { 50% { opacity: 0; } }
+
+.screen-reader-text { position: absolute !important; clip: rect(1px,1px,1px,1px); width: 1px; height: 1px; overflow: hidden; }
+.alignleft { float: left; margin: 0 1em 1em 0; }
+.alignright { float: right; margin: 0 0 1em 1em; }
+.aligncenter { display: block; margin: 0 auto; }
+.wp-block-separator { border: 0; }
+
+@media (max-width: 600px) {
+  main.janela { margin: 12px 2px 8px; padding: 16px 8px 20px; }
+  .menuzinho .relogio { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
+
+/* Local profile photos (only admins with a photo get one). */
+.comment-list .avatar { float: left; margin: 0 1ch .5em 0; width: 64px; height: 64px; image-rendering: auto; }
+.comment-list .comment-body::after { content: ""; display: block; clear: both; }
+.pwnd-foto { display: block; width: 160px; height: 160px; margin: .5em 0; image-rendering: auto; }

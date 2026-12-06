@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+## Description: Put 307pwnd back to the clean pre-demo state (files and database)
+## Usage: pwnd-reset
+## Example: "ddev pwnd-reset"
+
+set -eu
+cd "${DDEV_APPROOT:?run me with: ddev pwnd-reset}"
+
+say()  { printf '\033[1;33m[307pwnd]\033[0m %s\n' "$*"; }
+# Files newer than the baseline, minus ones whose bytes still match it
+# (ddev re-touches wp-config-ddev.php on every start/restart).
+changed_files() {
+  find wp -type f -newer .pwnd/baseline-wp.tgz 2>/dev/null | head -n "$1" | while IFS= read -r f; do
+    if ( set -o pipefail; tar -xzOf .pwnd/baseline-wp.tgz "./${f#wp/}" 2>/dev/null | cmp -s - "$f" ); then continue; fi
+    printf '%s\n' "$f"
+  done
+}
+warn() { printf '\033[1;31m[307pwnd]\033[0m %s\n' "$*" >&2; }
+
+if [ ! -f .pwnd/baseline-wp.tgz ] || [ ! -f .pwnd/snapshot-name ]; then
+  warn "No clean state saved yet. Run 'ddev pwnd-setup' first."
+  exit 1
+fi
+
+ddev start
+ddev mutagen sync >/dev/null 2>&1 || true
+
+NEW_FILES="$(changed_files 50 || true)"
+if [ -n "${NEW_FILES}" ]; then
+  say "Files changed or added since the clean state (removing them now):"
+  printf '%s\n' "${NEW_FILES}" | sed 's/^/  - /'
+  STAMP="$(date +%Y%m%d%H%M%S)"
+  mkdir -p ".pwnd/evidence/${STAMP}"
+  printf '%s\n' "${NEW_FILES}" | while IFS= read -r f; do
+    mkdir -p ".pwnd/evidence/${STAMP}/$(dirname "$f")"
+    cp -p "$f" ".pwnd/evidence/${STAMP}/$f" 2>/dev/null || true
+  done
+  say "Copies kept in .pwnd/evidence/${STAMP}/ for your slides or YARA rules."
+fi
+
+# Database first: 'ddev snapshot restore' restarts the containers, and ddev
+# rewrites its settings files on start, so the files must be restored after it.
+say "Restoring database snapshot $(cat .pwnd/snapshot-name)"
+ddev snapshot restore "$(cat .pwnd/snapshot-name)"
+
+say "Restoring files"
+rm -rf wp
+mkdir wp
+tar -xzf .pwnd/baseline-wp.tgz -C wp
+# make every restored file older than the baseline, so the next diff is clean
+find wp -exec touch -r .pwnd/baseline-wp.tgz {} + 2>/dev/null || true
+touch .pwnd/baseline-wp.tgz
+# Rebuild the mutagen mount, not just sync it. Replacing the whole wp/ tree on
+# the host (rm -rf + tar) while mutagen is watching can leave a "ghost"
+# wp-content/uploads entry in the web container: the host has the real dir but
+# the container's view is broken (stat fails, yet mkdir says "File exists"), so
+# the next webshell upload dies with HTTP 500 "could not create the directory
+# wp-content/uploads/...". 'ddev mutagen sync' does not reconcile that ghost; a
+# restart recreates the mutagen session and clears it, so 'shell' works on the
+# very next run. Worth the few extra seconds between demo takes.
+ddev restart >/dev/null 2>&1 || ddev mutagen sync >/dev/null 2>&1 || true
+ddev wp cache flush >/dev/null 2>&1 || true
+
+say "Clean again. The %temp% nao para."
